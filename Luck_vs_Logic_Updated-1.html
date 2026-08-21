@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luck vs Logic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#0f1220;color:#fff}
+.wrap{max-width:780px;margin:auto;padding:18px}.screen{display:none}.screen.active{display:block}
+.card{background:#191e31;border:1px solid #343b59;border-radius:22px;padding:24px;box-shadow:0 14px 40px #0005}
+h1{font-size:34px;text-align:center;margin:8px 0}.sub{text-align:center;color:#aeb6d2}
+input{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #4b5578;background:#0f1220;color:#fff;font-size:17px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#7658ff;color:#fff;font-size:16px;font-weight:bold}
+button.secondary{background:#343b59}button:disabled{opacity:.5}
+.q{font-size:22px;line-height:1.45;margin:14px 0}.tag{display:inline-block;background:#303653;padding:7px 10px;border-radius:20px;font-size:13px}
+.small{font-size:13px;color:#aeb6d2}.progress{height:8px;background:#303650;border-radius:10px;margin:14px 0}.bar{height:100%;background:#7658ff;width:0}
+.opt{text-align:left;background:#2a3150}.opt.correct{outline:3px solid #35d78a}.opt.wrong{outline:3px solid #ff6478}
+.feedback{background:#262d49;padding:15px;border-radius:12px;margin-top:15px}.score{text-align:center;font-size:34px;font-weight:bold;margin:20px 0}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;border-bottom:1px solid #343b59;text-align:left;white-space:nowrap}
+.scroll{overflow:auto}.pill{display:inline-block;margin:4px 2px;padding:7px 9px;border-radius:15px;background:#303653;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home" class="screen active">
+<div class="card">
+<h1>🎯 LUCK vs LOGIC</h1>
+<p class="sub">Find the X • Mystery Luck • Mixed Challenge</p>
+<h2>Participant Registration</h2>
+<input id="name" placeholder="Enter your name">
+<input id="gender" placeholder="Enter gender">
+<button onclick="register()">GET PARTICIPATION ID & START 🚀</button>
+<div id="reg"></div>
+<hr style="border-color:#343b59;margin:24px 0">
+<p class="small"><b>Selection:</b> Unlimited participants → Top 20 → Top 6 → Top 2 → Winner.</p>
+<button class="secondary" onclick="showHostLogin()">🔐 HOST ACCESS</button>
+</div>
+</section>
+
+<section id="game" class="screen">
+<div class="card">
+<span class="tag" id="roundTag"></span>
+<div class="small" id="qnum"></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div id="area"></div>
+</div>
+</section>
+
+<section id="roundResult" class="screen">
+<div class="card">
+<h1 id="rrTitle"></h1><div class="score" id="rrScore"></div>
+<p id="rrText" class="sub"></p>
+<button id="rrBtn" onclick="continueGame()">CONTINUE ➜</button>
+</div>
+</section>
+
+<section id="final" class="screen">
+<div class="card">
+<h1>🏆 GAME COMPLETE</h1>
+<p class="sub">One-time participation • No Play Again</p>
+<div class="score" id="finalScore"></div>
+<div id="finalBreak"></div>
+<button disabled>GAME COMPLETED 🔒</button>
+</div>
+</section>
+
+<section id="hostLogin" class="screen">
+<div class="card">
+<h1>🔐 Host Access</h1>
+<p class="small">Host only.</p>
+<input id="pass" type="password" placeholder="Host password">
+<button onclick="hostLogin()">ACCESS DASHBOARD</button>
+<button class="secondary" onclick="show('home')">BACK</button>
+</div>
+</section>
+
+<section id="host" class="screen">
+<div class="card">
+<h1>🏆 Host Dashboard</h1>
+<p class="small">Unlimited participants. Ranking is automatic: Top 20 after Round 1, Top 6 after Round 2, Top 2 after Round 3.</p>
+<div id="summary"></div>
+<div class="scroll" id="table"></div>
+<button onclick="renderHost()">REFRESH</button>
+<button class="secondary" onclick="exportCSV()">EXPORT CSV</button>
+<button class="secondary" onclick="show('home')">BACK</button>
+</div>
+</section>
+
+</div>
+
+<script>
+/* ===== EDIT YOUR QUESTIONS HERE ===== */
+const R1=[
+["🚕 5 km auto ride — approximately how much?",130],
+["📱 Mobile screen guard + fitting — approximately how much?",150],
+["🖨️ 50 pages printing + spiral binding — approximately how much?",180],
+["👕 Plain T-shirt with custom print — approximately how much?",300],
+["🔑 Duplicate normal house key — approximately how much?",80],
+["🪡 Normal dress alteration — approximately how much?",150],
+["📸 Passport photos + soft copy — approximately how much?",120],
+["🎧 Decent branded wired earphone — approximately how much?",500],
+["⛽ 1 litre petrol — use your verified local price.",103],
+["🎂 Simple ½ kg customised cake — approximately how much?",450],
+["🧳 Basic cabin travel bag — approximately how much?",1200],
+["💇 Basic local haircut — approximately how much?",150],
+["🔌 Decent 20W phone charger — approximately how much?",700],
+["📚 New 200-page college notebook — approximately how much?",100],
+["🎟️ Weekday movie ticket — approximately how much?",180]
+];
+
+const R2=[
+{c:"💰 Clue: A fairly large amount of money.",o:["₹1,000","₹2,500","₹5,000","₹7,500"],a:2,p:[10,20,50,30]},
+{c:"📱 Clue: A price you might pay for a useful gadget.",o:["₹499","₹999","₹1,499","₹1,999"],a:1,p:[20,50,10,30]},
+{c:"🎟️ Clue: An amount you might spend for an experience.",o:["₹250","₹500","₹750","₹1,000"],a:2,p:[30,10,50,20]},
+{c:"🏆 Clue: A competition prize amount.",o:["₹2,000","₹5,000","₹10,000","₹15,000"],a:2,p:[10,30,50,20]},
+{c:"🎁 Clue: A special-occasion expense.",o:["₹2,500","₹5,000","₹10,000","₹25,000"],a:3,p:[20,10,30,50]}
+];
+
+const R3=[
+["aptitude","A ₹500 item has a 20% discount. Final price?",["₹350","₹400","₹420","₹450"],1],
+["pattern","2, 6, 12, 20, 30, ?",["36","40","42","44"],2],
+["riddle","The more you take, the more you leave behind.",["Time","Footsteps","Money","Water"],1],
+["pattern","3, 9, 27, 81, ?",["162","216","243","324"],2],
+["riddle","What has many keys but cannot open a lock?",["Map","Piano","Clock","Door"],1],
+["aptitude","If 5 pens cost ₹60, what will 8 cost?",["₹84","₹90","₹96","₹108"],2],
+["pattern","Which one is different?",["16","25","36","45"],3],
+["riddle","I have hands but cannot clap.",["Clock","Robot","Tree","Chair"],0],
+["aptitude","10:00 + 45 min + 10 min break + 45 min = ?",["11:30","11:35","11:40","11:45"],2],
+["pattern","If CAT = 24 using A=1...Z=26, what is DOG?",["24","26","30","32"],1]
+];
+
+/* ===== GAME STATE ===== */
+const HOST_PASSWORD="LUCK2026";
+let player=null, round=1, qi=0, scores=[0,0,0], locked=false;
+
+function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");scrollTo(0,0)}
+function db(){return JSON.parse(localStorage.getItem("LVL_PLAYERS")||"[]")}
+function saveDB(x){localStorage.setItem("LVL_PLAYERS",JSON.stringify(x))}
+function makeID(){return "LVL-"+Date.now().toString(36).toUpperCase().slice(-6)}
+function register(){
+ if(locked){alert("This session is already completed.");return}
+ const n=document.getElementById("name").value.trim(), g=document.getElementById("gender").value.trim();
+ if(!n||!g){alert("Enter name and gender.");return}
+ player={id:makeID(),name:n,gender:g};
+ const d=db(); d.push({id:player.id,name:n,gender:g,r1:0,r2:0,r3:0,total:0,status:"Playing"}); saveDB(d);
+ document.getElementById("reg").innerHTML=`<div class="feedback">🎟️ Participation ID: <b>${player.id}</b></div>`;
+ setTimeout(()=>startRound(1),500);
+}
+function update(){
+ const d=db(),x=d.find(v=>v.id===player.id);
+ if(x){x.r1=scores[0];x.r2=scores[1];x.r3=scores[2];x.total=scores.reduce((a,b)=>a+b,0);saveDB(d)}
+}
+function startRound(r){
+ if(locked)return;
+ round=r;qi=0;show("game");render();
+}
+function render(){
+ const data=round===1?R1:round===2?R2:R3;
+ document.getElementById("roundTag").textContent=round===1?"🟢 ROUND 1 — FIND THE X":round===2?"🟡 ROUND 2 — MYSTERY LUCK":"🔴 ROUND 3 — MIXED CHALLENGE";
+ document.getElementById("qnum").textContent=`Question ${qi+1} of ${data.length}`;
+ document.getElementById("bar").style.width=(qi/data.length*100)+"%";
+ if(round===1){
+   document.getElementById("area").innerHTML=`<div class="q">${R1[qi][0]}</div><input id="guess" type="number" placeholder="Enter your guess"><button onclick="r1()">SUBMIT GUESS</button>`;
+ }else if(round===2){
+   const d=R2[qi];
+   document.getElementById("area").innerHTML=`<div class="q">${d.c}</div><p class="small">Choose one. Hidden points — only the host knows.</p>`+
+   d.o.map((x,i)=>`<button class="opt" id="o${i}" onclick="r2(${i})">${String.fromCharCode(65+i)}) ${x}</button>`).join("");
+ }else{
+   const d=R3[qi];
+   document.getElementById("area").innerHTML=`<span class="tag">${d[0].toUpperCase()}</span><div class="q">${d[1]}</div>`+
+   d[2].map((x,i)=>`<button class="opt" onclick="r3(${i})">${String.fromCharCode(65+i)}) ${x}</button>`).join("");
+ }
+}
+function r1(){
+ const v=Number(document.getElementById("guess").value);if(!Number.isFinite(v)||v<0){alert("Enter a valid guess.");return}
+ const target=R1[qi][1],diff=Math.abs(v-target);
+ const pts=diff===0?10:Math.max(0,Math.round(10-diff/Math.max(target,1)*10));
+ scores[0]+=pts;update();
+ document.getElementById("area").innerHTML=`<div class="feedback">Your guess: <b>${v}</b><br>Actual: <b>${target}</b><br>Points: <b>+${pts}</b></div><button onclick="nextQ()">NEXT ➜</button>`;
+}
+function r2(i){
+ const d=R2[qi];document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+ document.getElementById("o"+d.a).classList.add("correct");if(i!==d.a)document.getElementById("o"+i).classList.add("wrong");
+ const pts=d.p[i];scores[1]+=pts;update();
+ document.getElementById("area").insertAdjacentHTML("beforeend",`<div class="feedback">You selected <b>${d.o[i]}</b><br>Hidden points: <b>${pts}</b><br>Lucky option: <b>${d.o[d.a]}</b></div><button onclick="nextQ()">NEXT ➜</button>`);
+}
+function r3(i){
+ const d=R3[qi];document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+ const ok=i===d[3],pts=ok?10:0;scores[2]+=pts;update();
+ document.querySelectorAll(".opt")[d[3]].classList.add("correct");if(!ok)document.querySelectorAll(".opt")[i].classList.add("wrong");
+ document.getElementById("area").insertAdjacentHTML("beforeend",`<div class="feedback">${ok?"✅ Correct!":"❌ Wrong!"}<br>Answer: <b>${d[2][d[3]]}</b><br>Points: <b>+${pts}</b></div><button onclick="nextQ()">NEXT ➜</button>`);
+}
+function nextQ(){
+ qi++;const len=round===1?R1.length:round===2?R2.length:R3.length;
+ if(qi<len){render();return}
+ showRoundResult();
+}
+function showRoundResult(){
+ document.getElementById("rrTitle").textContent=`Round ${round} Complete 🎉`;
+ document.getElementById("rrScore").textContent=`+${scores[round-1]} points`;
+ if(round<3){
+   document.getElementById("rrText").textContent=round===1?"Host will select the Top 20 by score.": "Host will select the Top 6 by score.";
+   document.getElementById("rrBtn").textContent="CONTINUE ➜";
+ }else{
+   document.getElementById("rrText").textContent="Host will see the Final Top 2 automatically.";
+   document.getElementById("rrBtn").textContent="FINISH 🏆";
+ }
+ show("roundResult");
+}
+function continueGame(){if(round<3)startRound(round+1);else finish()}
+function finish(){locked=true;update();document.getElementById("finalScore").textContent=scores.reduce((a,b)=>a+b,0)+" POINTS";document.getElementById("finalBreak").innerHTML=`<p>🟢 Round 1: <b>${scores[0]}</b></p><p>🟡 Round 2: <b>${scores[1]}</b></p><p>🔴 Round 3: <b>${scores[2]}</b></p>`;show("final")}
+
+function showHostLogin(){show("hostLogin")}
+function hostLogin(){if(document.getElementById("pass").value===HOST_PASSWORD){document.getElementById("pass").value="";show("host");renderHost()}else alert("Wrong host password.")}
+function renderHost(){
+ const d=db().sort((a,b)=>b.total-a.total);
+ const top20=d.slice(0,20),top6=d.slice(0,6),top2=d.slice(0,2);
+ document.getElementById("summary").innerHTML=`<div class="pill">👥 ${d.length} participants</div><div class="pill">🟡 Top 20: ${top20.length}</div><div class="pill">🔴 Top 6: ${top6.length}</div><div class="pill">🏆 Top 2: ${top2.length}</div>`;
+ let t="<table><tr><th>#</th><th>ID</th><th>Name</th><th>Gender</th><th>R1</th><th>R2</th><th>R3</th><th>Total</th><th>Status</th></tr>";
+ d.forEach((x,i)=>{let s=i<2?"🏆 FINAL TOP 2":i<6?"🔴 TOP 6":i<20?"🟡 TOP 20":"❌ OUT";t+=`<tr><td>${i+1}</td><td>${x.id}</td><td>${x.name}</td><td>${x.gender}</td><td>${x.r1}</td><td>${x.r2}</td><td>${x.r3}</td><td><b>${x.total}</b></td><td>${s}</td></tr>`});
+ document.getElementById("table").innerHTML=t+"</table>";
+}
+function exportCSV(){
+ const d=db().sort((a,b)=>b.total-a.total),rows=[["Rank","ID","Name","Gender","Round 1","Round 2","Round 3","Total","Status"]];
+ d.forEach((x,i)=>rows.push([i+1,x.id,x.name,x.gender,x.r1,x.r2,x.r3,x.total,i<2?"FINAL TOP 2":i<6?"TOP 6":i<20?"TOP 20":"OUT"]));
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="luck_vs_logic_results.csv";a.click();
+}
+</script>
+</body>
+</html>
